@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>التحقق البشري | سناب شات</title>
+    <style>
+        :root {
+            --snap-yellow: #FFFC00;
+            --snap-black: #000000;
+            --snap-dark: #0F0F0F;
+            --snap-gray: #1A1A1A;
+            --snap-light: #252525;
+            --snap-text: #F0F0F0;
+            --snap-error: #FF3B30;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        
+        body {
+            background-color: var(--snap-black);
+            color: var(--snap-text);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+        
+        /* صفحة التحميل */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--snap-black);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.5s;
+        }
+        
+        .loading-logo {
+            width: 180px;
+            height: 180px;
+            object-fit: contain;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.9; }
+        }
+        
+        /* الواجهة الرئيسية */
+        .container {
+            width: 100%;
+            max-width: 420px;
+            padding: 30px;
+            background-color: var(--snap-dark);
+            border-radius: 18px;
+            text-align: center;
+            border: 1px solid var(--snap-light);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease-out;
+        }
+        
+        .container.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .logo-container {
+            margin: 0 auto 25px;
+            width: 100px;
+            height: 100px;
+        }
+        
+        .logo {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--snap-yellow);
+        }
+        
+        .description {
+            text-align: center;
+            margin-bottom: 25px;
+            line-height: 1.5;
+            color: #AAAAAA;
+            font-size: 0.9rem;
+            padding: 0 10px;
+        }
+        
+        .verification-panel {
+            margin: 20px 0;
+        }
+        
+        .verification-instruction {
+            margin-bottom: 20px;
+            font-size: 1rem;
+            font-weight: 500;
+        }
+        
+        .target-text {
+            color: var(--snap-yellow);
+            font-weight: 600;
+        }
+        
+        .verification-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .verification-item {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--snap-light);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1.8rem;
+            user-select: none;
+            border: 2px solid transparent;
+        }
+        
+        .verification-item:hover {
+            transform: translateY(-2px);
+        }
+        
+        .verification-item.selected {
+            border-color: var(--snap-yellow);
+            background-color: rgba(255, 252, 0, 0.1);
+            transform: scale(1.05);
+        }
+        
+        .verify-btn {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            background-color: var(--snap-yellow);
+            color: var(--snap-black);
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.2s;
+        }
+        
+        .verify-btn:hover {
+            background-color: #f5f500;
+        }
+        
+        .verify-btn:disabled {
+            background-color: var(--snap-gray);
+            color: #666;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        
+        .error-message {
+            color: var(--snap-error);
+            font-size: 0.85rem;
+            margin-top: 15px;
+            display: none;
+            animation: shake 0.5s;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body>
+    <!-- صفحة التحميل المؤقتة -->
+    <div class="loading-screen" id="loadingScreen">
+        <img src="https://www.freeiconspng.com/uploads/snapchat-logo-vector-download-free-icon-0.png" class="loading-logo" alt="Snapchat Logo">
+    </div>
+    
+    <!-- واجهة التحقق الرئيسية -->
+    <div class="container" id="mainContainer">
+        <div class="logo-container">
+            <img src="https://www.freeiconspng.com/uploads/snapchat-logo-vector-download-free-icon-0.png" class="logo" alt="Snapchat Logo">
+        </div>
+        
+        <h1>التحقق البشري</h1>
+        <p class="description">
+            يرجى إكمال التحقق البسيط للتأكد أنك لست روبوت
+        </p>
+        
+        <div class="verification-panel">
+            <div class="verification-instruction">
+                اختر جميع الصور التي تحتوي على
+                <span class="target-text" id="targetText">سيارة</span>
+            </div>
+            
+            <div class="verification-grid" id="verificationGrid"></div>
+            
+            <button class="verify-btn" id="verifyBtn" disabled>تحقق</button>
+            
+            <div class="error-message" id="errorMessage">
+                لم يتم اختيار جميع العناصر المطلوبة بشكل صحيح
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // عناصر التحكم
+        const loadingScreen = document.getElementById('loadingScreen');
+        const mainContainer = document.getElementById('mainContainer');
+        const targetText = document.getElementById('targetText');
+        const verificationGrid = document.getElementById('verificationGrid');
+        const verifyBtn = document.getElementById('verifyBtn');
+        const errorMessage = document.getElementById('errorMessage');
+        
+        // أنواع التحقق المختلفة
+        const verificationTypes = [
+            { text: 'سيارة', class: 'car' },
+            { text: 'قطة', class: 'cat' },
+            { text: 'شجرة', class: 'tree' },
+            { text: 'كوب', class: 'cup' },
+            { text: 'ساعة', class: 'clock' }
+        ];
+        
+        // العناصر لكل نوع
+        const verificationItems = {
+            car: ['🚗', '🚕', '🚙', '🚌', '🚎', '🏎️', '🚓', '🚑', '🚒'],
+            cat: ['🐱', '🐈', '🐈‍⬛', '😺', '😸', '😹', '😻', '😼', '😽'],
+            tree: ['🌳', '🌲', '🌴', '🌵', '🎄', '🎋', '🍀', '🍁', '🍂'],
+            cup: ['☕', '🍵', '🥤', '🍶', '🍷', '🍸', '🍹', '🍺', '🍻'],
+            clock: ['⏱️', '⏲️', '🕰️', '⌚', '⏰', '📅', '⌛', '⏳', '🕛']
+        };
+        
+        // المتغيرات الحالية
+        let currentVerification, selectedItems = [];
+        
+        // إنشاء تحقق عشوائي
+        function createVerification() {
+            // اختيار نوع عشوائي للتحقق
+            currentVerification = verificationTypes[Math.floor(Math.random() * verificationTypes.length)];
+            
+            // تحديث الواجهة
+            targetText.textContent = currentVerification.text;
+            
+            // إنشاء العناصر
+            verificationGrid.innerHTML = '';
+            selectedItems = [];
+            
+            // العناصر الصحيحة (الهدف)
+            const targetItems = [...verificationItems[currentVerification.class]];
+            const targetCount = 3 + Math.floor(Math.random() * 2); // 3-4 عناصر صحيحة
+            
+            // العناصر الخاطئة
+            const allWrongItems = [];
+            Object.keys(verificationItems).forEach(key => {
+                if (key !== currentVerification.class) {
+                    allWrongItems.push(...verificationItems[key]);
+                }
+            });
+            
+            // اختيار العناصر الخاطئة بشكل عشوائي
+            const wrongItems = [];
+            const neededWrongItems = 9 - targetCount;
+            for (let i = 0; i < neededWrongItems; i++) {
+                const randomIndex = Math.floor(Math.random() * allWrongItems.length);
+                wrongItems.push(allWrongItems[randomIndex]);
+                allWrongItems.splice(randomIndex, 1);
+            }
+            
+            // خلط العناصر معًا
+            const allItems = [
+                ...targetItems.slice(0, targetCount).map(item => ({ item, correct: true })),
+                ...wrongItems.map(item => ({ item, correct: false }))
+            ].sort(() => Math.random() - 0.5);
+            
+            // إضافة العناصر إلى الشبكة
+            allItems.forEach((item, index) => {
+                const element = document.createElement('div');
+                element.className = 'verification-item';
+                element.textContent = item.item;
+                element.dataset.index = index;
+                element.dataset.correct = item.correct;
+                
+                element.addEventListener('click', () => {
+                    element.classList.toggle('selected');
+                    const itemIndex = selectedItems.indexOf(index);
+                    
+                    if (itemIndex === -1) {
+                        selectedItems.push(index);
+                    } else {
+                        selectedItems.splice(itemIndex, 1);
+                    }
+                    
+                    verifyBtn.disabled = selectedItems.length === 0;
+                    errorMessage.style.display = 'none';
+                });
+                
+                verificationGrid.appendChild(element);
+            });
+        }
+        
+        // التحقق من الإجابات
+        function verifySelection() {
+            const correctItems = Array.from(verificationGrid.children)
+                .filter(item => item.dataset.correct === 'true')
+                .map(item => parseInt(item.dataset.index));
+            
+            const allCorrectSelected = correctItems.every(index => selectedItems.includes(index));
+            const noIncorrectSelected = selectedItems.every(index => correctItems.includes(index));
+            
+            if (allCorrectSelected && noIncorrectSelected) {
+                window.location.href = 't1log.html';
+            } else {
+                errorMessage.style.display = 'block';
+                createVerification();
+            }
+        }
+        
+        // إعداد الصفحة
+        document.addEventListener('DOMContentLoaded', () => {
+            // عرض صفحة التحميل لمدة 3 ثواني
+            setTimeout(() => {
+                loadingScreen.style.opacity = '0';
+                setTimeout(() => {
+                    loadingScreen.style.display = 'none';
+                    mainContainer.classList.add('show');
+                    createVerification();
+                }, 500);
+            }, 3000);
+            
+            // إضافة مستمع لزر التحقق
+            verifyBtn.addEventListener('click', verifySelection);
+        });
+    </script>
+</body>
+</html>
